@@ -16,7 +16,29 @@ def translate_with_gemini(text):
     if not api_key:
         raise ValueError("GEMINI_API_KEY not set")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    # 1. Tumhari key ke liye available model auto-detect karo
+    models_resp = requests.get(
+        f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
+        timeout=10
+    )
+    models_resp.raise_for_status()
+    models_data = models_resp.json().get("models", [])
+
+    model_name = None
+    for m in models_data:
+        if "generateContent" in m.get("supportedGenerationMethods", []):
+            name = m.get("name", "")
+            if "flash" in name:
+                model_name = name
+                break
+            if not model_name:
+                model_name = name
+
+    if not model_name:
+        raise ValueError("Is API key par koi bhi generateContent model available nahi hai")
+
+    # 2. Us exact model se translate karo
+    url = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={api_key}"
     payload = {
         "contents": [{
             "parts": [{
