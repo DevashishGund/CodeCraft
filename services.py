@@ -25,10 +25,14 @@ def translate_with_gemini(text):
     models_data = models_resp.json().get("models", [])
 
     model_name = None
+    skip_keywords = ("tts", "audio", "image", "embedding", "imagen", "veo", "whisper")
     for m in models_data:
         if "generateContent" in m.get("supportedGenerationMethods", []):
             name = m.get("name", "")
-            if "flash" in name:
+            low = name.lower()
+            if any(k in low for k in skip_keywords):
+                continue
+            if "flash" in low:
                 model_name = name
                 break
             if not model_name:
