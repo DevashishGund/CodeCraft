@@ -3,8 +3,7 @@ from datetime import datetime, date, timedelta
 
 VAGUE = ["modern", "simple", "beautiful", "attractive", "user-friendly", "quickly", "asap", "fast", "professional", "easy", "good", "nice", "best", "latest", "cheap", "high quality", "eye catching", "user friendly", "etc"]
 
-import requests
-
+from deep_translator import GoogleTranslator
 
 
 def translate_to_english(text):
@@ -14,33 +13,10 @@ def translate_to_english(text):
         return "", "No description provided"
 
     try:
-        response = requests.get(
-            "https://api.mymemory.translated.net/get",
-            params={
-                "q": raw,
-                "langpair": "mr|en",
-                "mt": "1"
-            },
-            timeout=20
-        )
-
-        response.raise_for_status()
-        data = response.json()
-
-        if data.get("responseStatus") == 200:
-            translated = data.get("responseData", {}).get(
-                "translatedText", ""
-            ).strip()
-
-            if translated:
-                return translated, "Translated using MyMemory"
-
-        print("MyMemory response:", data)
-
-        return raw, (
-            "Translation failed: "
-            + str(data.get("responseDetails", "Unknown API error"))
-        )
+        translated = GoogleTranslator(source="auto", target="en").translate(raw)
+        if translated:
+            return translated.strip(), "Translated using Google Translator"
+        return raw, "Translation returned empty text"
 
     except Exception as exc:
         print("Translation error:", repr(exc))
