@@ -16,7 +16,7 @@ def translate_with_gemini(text):
     if not api_key:
         raise ValueError("GEMINI_API_KEY not set")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
     payload = {
         "contents": [{
             "parts": [{
@@ -72,6 +72,7 @@ def translate_to_english(text):
             return translated, "Translated using Gemini AI"
     except Exception as exc:
         print("Gemini translation failed:", repr(exc))
+        return raw, f"Translation failed (Gemini error): {exc}"
 
     return raw, "Translation failed: All translation services are currently rate-limited."
 
