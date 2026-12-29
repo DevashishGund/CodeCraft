@@ -6,21 +6,74 @@ VAGUE = ["modern", "simple", "beautiful", "attractive", "user-friendly", "quickl
 from deep_translator import GoogleTranslator
 
 
+import os
+import requests
+from deep_translator import GoogleTranslator
+
+
+def translate_with_gemini(text):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY not set")
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [{
+            "parts": [{
+                "text": (
+                    "Translate the following text (it may be in Marathi, Hindi, Hinglish, or English) "
+                    "into clear, natural English. Return ONLY the English translation, nothing else.\n\n"
+                    f"{text}"
+                )
+            }]
+        }]
+    }
+
+    resp = requests.post(url, json=payload, timeout=15)
+    resp.raise_for_status()
+    data = resp.json()
+    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+
 def translate_to_english(text):
     raw = (text or "").strip()
 
     if not raw:
         return "", "No description provided"
 
+    # 1. Pehle MyMemory try karo
+    try:
+        response = requests.get(
+            "https://api.mymemory.translated.net/get",
+            params={"q": raw, "langpair": "mr|en", "mt": "1"},
+            timeout=10
+        )
+        response.raise_for_status()
+        data = response.json()
+        if data.get("responseStatus") == 200:
+            translated = data.get("responseData", {}).get("translatedText", "").strip()
+            if translated:
+                return translated, "Translated using MyMemory"
+    except Exception as exc:
+        print("MyMemory failed:", repr(exc))
+
+    # 2. Phir Google Translator try karo
     try:
         translated = GoogleTranslator(source="auto", target="en").translate(raw)
         if translated:
             return translated.strip(), "Translated using Google Translator"
-        return raw, "Translation returned empty text"
-
     except Exception as exc:
-        print("Translation error:", repr(exc))
-        return raw, f"Translation failed: {exc}"
+        print("Google Translator failed:", repr(exc))
+
+    # 3. Last fallback: Gemini API (never IP-blocked on Render)
+    try:
+        translated = translate_with_gemini(raw)
+        if translated:
+            return translated, "Translated using Gemini AI"
+    except Exception as exc:
+        print("Gemini translation failed:", repr(exc))
+
+    return raw, "Translation failed: All translation services are currently rate-limited."
 
 
 
